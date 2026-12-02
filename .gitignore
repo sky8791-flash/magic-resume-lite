@@ -1,0 +1,33 @@
+# dependencies
+/node_modules
+.pnpm-store
+
+# build output
+/dist
+
+# local env
+.env
+.env*.local
+
+# tooling caches
+.vite
+.tanstack
+*.tsbuildinfo
+
+# logs
+*.log
+
+# editors
+.idea
+.vscode
+.DS_Store
+
+# 本地简历数据 / 导出文件（绝不提交）
+/resumes
+*.resume.json
+resume-*.json
+magic-resume-*.json
+
+# 操作系统垃圾文件
+Thumbs.db
+desktop.ini

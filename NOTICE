@@ -1,0 +1,29 @@
+Magic Resume Lite
+=================
+
+This project is a modified derivative of "Magic Resume".
+
+Upstream project
+----------------
+Name:       Magic Resume
+Author:     JOYCEQL and contributors
+Repository: https://github.com/JOYCEQL/magic-resume
+License:    Apache License, Version 2.0 with additional commercial-use
+            restrictions (full text in the LICENSE file of this repository)
+
+本作品是 Magic Resume 的修改版本（衍生作品），原项目版权归 JOYCEQL 及贡献者所有。
+依照 Apache License 2.0 第 4(d) 条，本仓库保留上游的版权与许可声明，并在下面说明所做修改。
+
+相对上游的修改
+--------------
+* 去掉 TanStack Start / SSR 服务端，改为纯静态构建（Vite + scripts/serve.mjs 静态服务器）。
+* 移除落地页、「AI 面试助手」入口、GitHub stars、赞助位、OrcaRouter OAuth 登录、院校 Logo 在线搜索。
+* 移除右侧浮动工具条里的 GitHub 与联系方式入口，以及它们对应的外链、组件与静态资源。
+* 修复简历左侧样式面板宽度、三栏默认比例、模块列表与预览区对齐等界面问题。
+* 补齐中英文文案（i18n key 已对齐）与 TypeScript 类型定义，移除后端模板遗留的死代码。
+* 精简静态资源：只保留 MiSans、思源宋体与 Newsreader，删除落地页/功能页配图。
+
+数据声明
+--------
+本仓库不包含任何个人简历数据、AI API Key 或其它凭据。
+运行时数据（简历、AI 配置）仅保存在使用者浏览器的 localStorage 中。

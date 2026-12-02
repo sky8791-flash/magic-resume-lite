@@ -1,16 +1,27 @@
 import { createServer } from "node:http";
 import { createReadStream, existsSync, statSync } from "node:fs";
-import { extname, join, normalize, resolve } from "node:path";
+import { dirname, extname, join, normalize, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
 import { exec } from "node:child_process";
 import { Readable } from "node:stream";
 
-const root = resolve(process.cwd(), "dist");
-const port = Number(process.env.PORT || 5178);
-const host = process.env.HOSTNAME || "127.0.0.1";
+/** 项目根目录由脚本自身位置推导，不依赖启动时的工作目录。 */
+const scriptDir = dirname(fileURLToPath(import.meta.url));
+const projectRoot = resolve(scriptDir, "..");
+const root = join(projectRoot, "dist");
+
+const requestedPort = Number(process.env.PORT || 5178);
+const port = Number.isInteger(requestedPort) && requestedPort >= 0 && requestedPort <= 65535
+  ? requestedPort
+  : 5178;
+/** 只认 APP_HOST / HOST；不要用 HOSTNAME —— Linux/macOS 会把它设成机器名。 */
+const host = (process.env.APP_HOST || process.env.HOST || "127.0.0.1").trim() || "127.0.0.1";
 const autoOpen = !process.argv.includes("--no-open");
 
 if (!existsSync(join(root, "index.html"))) {
-  console.error("[magic-resume-lite] 未找到 dist/index.html，请先运行 pnpm build");
+  console.error(
+    `[magic-resume-lite] 未找到 ${join(root, "index.html")}，请先在项目根目录运行 pnpm build`
+  );
   process.exit(1);
 }
 
@@ -41,7 +52,8 @@ function resolveFile(urlPath) {
   const decoded = decodeURIComponent(urlPath.split("?")[0].split("#")[0]);
   const safe = normalize(decoded).replace(/^([/\\])+/, "");
   const candidate = join(root, safe);
-  if (!candidate.startsWith(root)) return null;
+  // 必须是 root 本身或 root 目录下的文件，避免前缀相同的外目录被放行
+  if (candidate !== root && !candidate.startsWith(root + sep)) return null;
   if (existsSync(candidate) && statSync(candidate).isFile()) return candidate;
   return null;
 }
@@ -184,6 +196,24 @@ async function handleRelay(req, res, url) {
   }
 }
 
+/** 跨平台打开默认浏览器；失败时只提示，不影响服务本身。 */
+function openBrowser(url) {
+  const command =
+    process.platform === "win32"
+      ? `start "" "${url}"`
+      : process.platform === "darwin"
+        ? `open "${url}"`
+        : `xdg-open "${url}"`;
+
+  const child = exec(command, {
+    shell: process.platform === "win32" ? "cmd.exe" : "/bin/sh",
+    windowsHide: true
+  });
+  child.on("error", () => {
+    console.log(`[magic-resume-lite] 无法自动打开浏览器，请手动访问：${url}`);
+  });
+}
+
 const server = createServer((req, res) => {
   const url = req.url ?? "/";
 
@@ -219,12 +249,27 @@ const server = createServer((req, res) => {
 });
 
 server.listen(port, host, () => {
-  const url = `http://${host}:${port}/`;
+  const address = server.address();
+  const actualPort = typeof address === "object" && address ? address.port : port;
+  const displayHost = host === "0.0.0.0" ? "127.0.0.1" : host;
+  const url = `http://${displayHost}:${actualPort}/`;
   console.log(`[magic-resume-lite] 服务已启动：${url}`);
+  console.log(`[magic-resume-lite] 资源目录：${root}`);
   console.log("关闭此窗口即可停止服务。");
   if (autoOpen) {
-    exec(`start "" "${url}"`, { shell: "cmd.exe" });
+    openBrowser(url);
   }
+});
+
+server.on("error", (error) => {
+  if (error?.code === "EADDRINUSE") {
+    console.error(
+      `[magic-resume-lite] 端口 ${port} 已被占用。换一个端口运行：PORT=5180 node scripts/serve.mjs`
+    );
+  } else {
+    console.error(`[magic-resume-lite] 服务启动失败：${error?.message ?? error}`);
+  }
+  process.exit(1);
 });
 
 process.on("SIGINT", () => server.close(() => process.exit(0)));

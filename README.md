@@ -27,8 +27,16 @@ node scripts/serve.mjs     # 或双击 启动简历.bat
 
 默认地址 `http://127.0.0.1:5178/`，关闭窗口即停止服务。
 
+静态服务器按**脚本自身位置**定位 `dist/`，在任意目录调用都可以；端口与监听地址走环境变量：
+
+```powershell
+$env:PORT = 8080; node scripts/serve.mjs              # 换端口（默认 5178）
+$env:APP_HOST = "0.0.0.0"; node scripts/serve.mjs     # 局域网可访问（默认仅 127.0.0.1）
+```
+
 双击 `启动简历.bat` 时：找不到 `dist\index.html` 会自动 `pnpm install` + `pnpm build`
 （实测 5.4 s），随后启动静态服务并自动打开浏览器；加 `--no-open` 则不打开浏览器。
+脚本用 `pushd "%~dp0"` 切到自身目录，全程只用相对路径，项目目录可随意移动/改名。
 脚本使用 CRLF 换行 —— cmd.exe 解析多行 `if (...)` 块时要求 CRLF，LF 会导致语法错乱。
 
 开发模式：`corepack pnpm dev`（端口 5178）。
@@ -46,7 +54,7 @@ src/
   i18n/               自建 i18n（zh / en，cookie 记忆）
   generated/          字体分片清单（导出时内联用）
 public/fonts/resume   MiSans + 思源宋体 的 woff2 分片（35 MB）
-scripts/serve.mjs     零依赖静态服务器（SPA 回退 + 资源缓存头）
+scripts/serve.mjs     零依赖静态服务器（SPA 回退 + 资源缓存头 + /__relay 同源转发；按脚本位置定位 dist）
 ```
 
 ## 里程碑

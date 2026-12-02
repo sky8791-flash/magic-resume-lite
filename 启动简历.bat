@@ -1,7 +1,8 @@
 @echo off
 setlocal
 chcp 65001 >nul
-cd /d "%~dp0"
+rem 切到脚本所在目录（也支持 UNC 路径），全程只用相对路径
+pushd "%~dp0"
 
 where node >nul 2>nul
 if errorlevel 1 goto nonode
@@ -32,4 +33,5 @@ echo [magic-resume-lite] 构建失败，请手动运行 corepack pnpm build 查�
 goto done
 
 :done
+popd
 pause
